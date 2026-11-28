@@ -77,6 +77,13 @@ property.intOrNull          // Int? - null if not found or not parseable
 property.requireInt         // Int - throws if not found
 ```
 
+### Boolean
+
+```kotlin
+property.booleanOrNull      // Boolean? - null if not found or not exactly "true"/"false"
+property.requireBool        // Boolean - throws if not found or not exactly "true"/"false"
+```
+
 ### JavaVersion / JvmTarget
 
 ```kotlin

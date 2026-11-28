@@ -22,6 +22,12 @@ val PropertyValue.requireString: String
 val PropertyValue.booleanOrNull: Boolean?
     get() = stringOrNull?.toBooleanStrictOrNull()
 
+val PropertyValue.boolean: Result<Boolean>
+    get() = getValue().mapCatching(String::toBooleanStrict)
+
+val PropertyValue.requireBool: Boolean
+    get() = boolean.getOrThrow()
+
 val PropertyValue.int: Result<Int>
     get() = getValue().mapCatching { it.toInt() }
 

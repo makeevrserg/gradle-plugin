@@ -9,7 +9,6 @@ pluginManagement {
         mavenLocal()
         google()
         maven("https://plugins.gradle.org/m2/")
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
         maven("https://oss.sonatype.org/content/repositories/snapshots")
         // Minecraft platform plugins
         maven("https://maven.fabricmc.net/")
@@ -24,7 +23,6 @@ dependencyResolutionManagement {
         mavenLocal()
         google()
         maven("https://plugins.gradle.org/m2/")
-        maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
         maven("https://oss.sonatype.org/content/repositories/snapshots")
         // Minecraft platform plugins
         maven("https://maven.fabricmc.net/")

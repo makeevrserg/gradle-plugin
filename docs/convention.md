@@ -41,6 +41,12 @@ klibs.publish.repo.name=YourRepoName
 klibs.publish.license=Apache-2.0
 klibs.publish.groupId=io.github.yourname
 klibs.publish.automaticRelease=true
+# Optional. Split by [,] symbol. Names are letters and digits only. Default: mavenCentral
+klibs.publish.repositories=mavenCentral,reposilite
+# Required for every repository except mavenCentral
+klibs.publish.repositories.reposilite.url=https://reposilite.example.com/releases
+# Optional. Used for -SNAPSHOT versions. Default: url
+klibs.publish.repositories.reposilite.snapshotUrl=https://reposilite.example.com/snapshots
 ```
 
 ### Android properties
@@ -77,6 +83,10 @@ val projectInfo = project.requireProjectInfo
 val publishInfo = project.requirePublishInfo
 // publishInfo.libraryName, .description, .gitHubOrganization, .gitHubName, .license, .publishGroupId, .automaticRelease
 // publishInfo.gitHubUrl, .sshUrl (derived)
+
+// PublishRepository - Repositories to publish to
+val publishRepositories = project.requirePublishRepositories
+// PublishRepository.MavenCentral or PublishRepository.Maven: .name, .url, .snapshotUrl
 
 // AndroidSdkInfo - Android SDK versions
 val androidSdkInfo = project.requireAndroidSdkInfo
@@ -220,7 +230,7 @@ plugins {
 
 **ID:** `ru.astrainteractive.gradleplugin.publication`
 
-Configures Maven Central publication via [Vanniktech Maven Publish](https://github.com/vanniktech/gradle-maven-publish-plugin).
+Configures publication to Maven Central and other Maven repositories via [Vanniktech Maven Publish](https://github.com/vanniktech/gradle-maven-publish-plugin).
 
 ```kotlin
 plugins {
@@ -229,9 +239,10 @@ plugins {
 ```
 
 - Applies `com.vanniktech.maven.publish` plugin
-- Configures `publishToMavenCentral(automaticRelease = false)`
+- Configures `publishToMavenCentral(automaticRelease = true)` when `klibs.publish.repositories` is absent or lists `mavenCentral`
+- Adds a Maven repository for every other name in `klibs.publish.repositories`
 - Sets coordinates from `klibs.publish.groupId`, `project.name`, `klibs.project.version.string`
-- Signs all publications
+- Signs all publications, for every listed repository, when `mavenCentralUsername` is present
 - Generates full POM (name, description, URL, license, developers, SCM) from project and publish properties
 
 Required secret properties in `local.properties`:
@@ -243,6 +254,38 @@ SIGNING_KEY=your_signing_key
 SIGNING_KEY_ID=your_key_id
 SIGNING_PASSWORD=your_signing_password
 ```
+
+#### Other repositories
+
+Reposilite instead of Maven Central, `gradle.properties` of the project:
+
+```properties
+klibs.publish.repositories=reposilite
+klibs.publish.repositories.reposilite.url=https://reposilite.example.com/releases
+klibs.publish.repositories.reposilite.snapshotUrl=https://reposilite.example.com/snapshots
+```
+
+Every listed repository except `mavenCentral` and `file:` URLs requires credentials: Gradle's own `<name>Username` and
+`<name>Password`, in `~/.gradle/gradle.properties`:
+
+```properties
+reposiliteUsername=your_username
+reposilitePassword=your_password
+```
+
+> For CI/CD, set `ORG_GRADLE_PROJECT_<name>Username` and `ORG_GRADLE_PROJECT_<name>Password`.
+
+| Repositories   | Task                                              |
+|----------------|---------------------------------------------------|
+| `mavenCentral` | `publishAndReleaseToMavenCentral`                 |
+| `reposilite`   | `publishAllPublicationsToReposiliteRepository`    |
+| all listed     | `publish`                                         |
+
+`publish` needs the credentials of all listed repositories.
+
+The build fails when a listed repository has no `url`, when its name has a character other than letters and digits
+(`githubPackages`, not `github-packages`), when the list is empty, or when `mavenCentral` is written in another letter
+case.
 
 ---
 

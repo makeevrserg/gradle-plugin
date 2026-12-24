@@ -287,6 +287,32 @@ The build fails when a listed repository has no `url`, when its name has a chara
 (`githubPackages`, not `github-packages`), when the list is empty, or when `mavenCentral` is written in another letter
 case.
 
+#### Snapshots
+
+`klibs.project.version.string` ending with `-SNAPSHOT` is a snapshot. Any other version with the word in any letter case
+(`1.0.0-snapshot`, `1.0.0-SNAPSHOT-1`) fails the build: some or all tools would treat it as a release.
+
+| Repository     | Where a snapshot goes                                                                       |
+|----------------|---------------------------------------------------------------------------------------------|
+| `mavenCentral` | `https://central.sonatype.com/repository/maven-snapshots/`, enabled per namespace in the Portal |
+| any other      | `snapshotUrl`, or `url` when it is absent                                                   |
+
+The tasks are the same as for a release. A snapshot does not have to be signed.
+
+> For CI/CD, write the snapshot version into `local.properties` in the root directory: it wins over `gradle.properties`.
+> `-Pklibs.project.version.string` is ignored while the key is in `gradle.properties`, so the version from the file is
+> published. A module with its own `local.properties` or `gradle.properties` reads that file instead of the root one.
+
+A project that uses the snapshot adds the repository:
+
+```kotlin
+repositories {
+    maven("https://reposilite.example.com/snapshots") {
+        mavenContent { snapshotsOnly() }
+    }
+}
+```
+
 ---
 
 ### Kobweb Resources

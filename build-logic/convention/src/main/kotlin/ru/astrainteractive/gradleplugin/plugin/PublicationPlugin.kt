@@ -2,6 +2,7 @@ package ru.astrainteractive.gradleplugin.plugin
 
 import com.vanniktech.maven.publish.DeploymentValidation
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
+import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.credentials.PasswordCredentials
@@ -25,6 +26,14 @@ class PublicationPlugin : Plugin<Project> {
         return hasEnvMavenUsername || hasGradlePropertyUsername
     }
 
+    private fun String.isSnapshotVersion(): Boolean {
+        if (endsWith("-SNAPSHOT")) return true
+        if (contains("SNAPSHOT", ignoreCase = true)) {
+            throw GradleException("klibs.project.version.string: snapshot version '$this' must end with -SNAPSHOT")
+        }
+        return false
+    }
+
     @Suppress("LongMethod")
     override fun apply(target: Project) {
         val canSignPublication = target.canSignPublication()
@@ -35,6 +44,7 @@ class PublicationPlugin : Plugin<Project> {
             target.logger.warn("PublicationPlugin: No publish info found")
             return
         }
+        val isSnapshot = projectInfo.versionString.isSnapshotVersion()
         with(target.plugins) {
             apply("com.vanniktech.maven.publish")
         }
@@ -80,7 +90,6 @@ class PublicationPlugin : Plugin<Project> {
                 }
             }
         }
-        val isSnapshot = projectInfo.versionString.endsWith("-SNAPSHOT")
         target.configure<PublishingExtension> {
             publishRepositories.filterIsInstance<PublishRepository.Maven>().forEach { repository ->
                 val address = repository.snapshotUrl?.takeIf { _ -> isSnapshot } ?: repository.url

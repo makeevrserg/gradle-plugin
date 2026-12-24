@@ -4,10 +4,15 @@ import com.vanniktech.maven.publish.DeploymentValidation
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.credentials.PasswordCredentials
+import org.gradle.api.publish.PublishingExtension
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.credentials
 import ru.astrainteractive.gradle.property.api.gradleProperty
+import ru.astrainteractive.gradleplugin.property.model.PublishRepository
 import ru.astrainteractive.gradleplugin.property.util.requireProjectInfo
 import ru.astrainteractive.gradleplugin.property.util.requirePublishInfo
+import ru.astrainteractive.gradleplugin.property.util.requirePublishRepositories
 
 class PublicationPlugin : Plugin<Project> {
     private fun Project.canSignPublication(): Boolean {
@@ -24,6 +29,7 @@ class PublicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         val canSignPublication = target.canSignPublication()
         val projectInfo = target.requireProjectInfo
+        val publishRepositories = target.requirePublishRepositories
         val publishInfo = runCatching { target.requirePublishInfo }.getOrNull()
         if (publishInfo == null) {
             target.logger.warn("PublicationPlugin: No publish info found")
@@ -33,10 +39,12 @@ class PublicationPlugin : Plugin<Project> {
             apply("com.vanniktech.maven.publish")
         }
         target.configure<MavenPublishBaseExtension> {
-            publishToMavenCentral(
-                automaticRelease = true,
-                validateDeployment = DeploymentValidation.VALIDATED
-            )
+            if (PublishRepository.MavenCentral in publishRepositories) {
+                publishToMavenCentral(
+                    automaticRelease = true,
+                    validateDeployment = DeploymentValidation.VALIDATED
+                )
+            }
             coordinates(
                 groupId = publishInfo.publishGroupId,
                 artifactId = target.name,
@@ -69,6 +77,17 @@ class PublicationPlugin : Plugin<Project> {
                     this.connection.set(publishInfo.sshUrl)
                     this.developerConnection.set(publishInfo.sshUrl)
                     this.url.set(publishInfo.gitHubUrl)
+                }
+            }
+        }
+        val isSnapshot = projectInfo.versionString.endsWith("-SNAPSHOT")
+        target.configure<PublishingExtension> {
+            publishRepositories.filterIsInstance<PublishRepository.Maven>().forEach { repository ->
+                val address = repository.snapshotUrl?.takeIf { _ -> isSnapshot } ?: repository.url
+                repositories.maven {
+                    name = repository.name
+                    url = target.uri(address)
+                    if (!address.startsWith("file:")) credentials(PasswordCredentials::class)
                 }
             }
         }

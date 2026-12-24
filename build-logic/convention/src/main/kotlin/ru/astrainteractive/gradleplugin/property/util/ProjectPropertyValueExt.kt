@@ -1,5 +1,6 @@
 package ru.astrainteractive.gradleplugin.property.util
 
+import org.gradle.api.GradleException
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -11,6 +12,7 @@ import ru.astrainteractive.gradleplugin.property.model.Developer
 import ru.astrainteractive.gradleplugin.property.model.JInfo
 import ru.astrainteractive.gradleplugin.property.model.ProjectInfo
 import ru.astrainteractive.gradleplugin.property.model.PublishInfo
+import ru.astrainteractive.gradleplugin.property.model.PublishRepository
 
 val PropertyValue.stringOrNull: String?
     get() = getValue().getOrNull()
@@ -90,6 +92,42 @@ val Project.requirePublishInfo: PublishInfo
             ?.toBooleanStrictOrNull()
             ?: false,
     )
+
+private const val MAVEN_CENTRAL = "mavenCentral"
+
+private fun Project.requirePublishRepository(name: String): PublishRepository {
+    if (name == MAVEN_CENTRAL) return PublishRepository.MavenCentral
+    val brokenNameRule = when {
+        name.equals(MAVEN_CENTRAL, ignoreCase = true) -> "must be spelled $MAVEN_CENTRAL"
+        !name.all(Char::isLetterOrDigit) -> "must have letters and digits only, e.g. githubPackages"
+        else -> null
+    }
+    if (brokenNameRule != null) {
+        throw GradleException("${klibsGradleProperty("publish.repositories").key}: repository $name $brokenNameRule")
+    }
+    val urlProperty = klibsGradleProperty("publish.repositories.$name.url")
+    return PublishRepository.Maven(
+        name = name,
+        url = urlProperty.stringOrNull
+            ?.takeIf(String::isNotBlank)
+            ?: throw GradleException("Publish repository $name has no url: set ${urlProperty.key}"),
+        snapshotUrl = klibsGradleProperty("publish.repositories.$name.snapshotUrl")
+            .stringOrNull
+            ?.takeIf(String::isNotBlank)
+    )
+}
+
+val Project.requirePublishRepositories: List<PublishRepository>
+    get() {
+        val namesProperty = klibsGradleProperty("publish.repositories")
+        val names = namesProperty.stringOrNull ?: return listOf(PublishRepository.MavenCentral)
+        return names.split(",")
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .distinct()
+            .ifEmpty { throw GradleException("${namesProperty.key} names no repository") }
+            .map(this::requirePublishRepository)
+    }
 
 val PropertyValue.developers: Result<List<Developer>>
     get() = getValue().mapCatching(DeveloperMapper::parseDevelopers)

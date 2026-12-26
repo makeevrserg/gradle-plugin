@@ -14,7 +14,6 @@ class DokkaPlugin : Plugin<Project> {
         target.pluginManager.apply("org.jetbrains.dokka")
 
         target.extensions.configure<DokkaExtension> {
-            dokkaGeneratorIsolation.set(ClassLoaderIsolation())
             moduleName.set(target.name)
             moduleVersion.set(target.requireProjectInfo.versionString)
 

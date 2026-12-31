@@ -18,6 +18,20 @@ monolithic plugin, it's split into sub-plugins to provide focused functionality:
 
 ## How to Use
 
+### Add the repository
+
+In your `settings.gradle.kts`
+
+```kotlin
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases")
+    }
+}
+```
+
 ### Define required plugins
 
 In your `libs.versions.toml`

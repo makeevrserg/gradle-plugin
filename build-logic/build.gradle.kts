@@ -17,9 +17,9 @@ registerAggregateTask(
     taskDescription = "Publishes every build-logic module to the local Maven repository"
 )
 registerAggregateTask(
-    taskName = "publishAndReleaseToMavenCentral",
+    taskName = "publishAllPublicationsToReposiliteRepository",
     taskGroup = PublishingPlugin.PUBLISH_TASK_GROUP,
-    taskDescription = "Publishes every build-logic module to Maven Central"
+    taskDescription = "Publishes every build-logic module to Reposilite"
 )
 
 tasks.named("test") {

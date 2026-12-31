@@ -1,4 +1,3 @@
-import com.vanniktech.maven.publish.DeploymentValidation
 import ru.astrainteractive.gradleplugin.internal.ProjectConfiguration
 import ru.astrainteractive.gradleplugin.internal.ProjectConfigurationPlugin
 
@@ -24,11 +23,23 @@ java {
 val canSignPublication: Boolean = providers.gradleProperty("mavenCentralUsername").isPresent
     .or(providers.environmentVariable("ORG_GRADLE_PROJECT_mavenCentralUsername").isPresent)
 
+val isSnapshot: Boolean = klibs.versionString.endsWith("-SNAPSHOT")
+if (!isSnapshot && klibs.versionString.contains("SNAPSHOT", ignoreCase = true)) {
+    throw GradleException("klibs.project.version.string: '${klibs.versionString}' must end with -SNAPSHOT")
+}
+val reposiliteUrlKey: String = if (isSnapshot) "snapshotUrl" else "url"
+
+publishing {
+    repositories {
+        maven {
+            name = "reposilite"
+            url = uri(providers.gradleProperty("klibs.publish.repositories.reposilite.$reposiliteUrlKey").get())
+            credentials(PasswordCredentials::class)
+        }
+    }
+}
+
 mavenPublishing {
-    publishToMavenCentral(
-        automaticRelease = true,
-        validateDeployment = DeploymentValidation.VALIDATED
-    )
     coordinates(
         groupId = klibs.group,
         artifactId = project.name,

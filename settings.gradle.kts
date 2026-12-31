@@ -3,6 +3,9 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
         mavenLocal()
         google()
         maven("https://oss.sonatype.org/content/repositories/snapshots")
@@ -12,6 +15,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
         mavenLocal()
         google()
         maven("https://oss.sonatype.org/content/repositories/snapshots")
